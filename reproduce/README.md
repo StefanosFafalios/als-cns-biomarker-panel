@@ -61,6 +61,13 @@ python reproduce/download_synapse_pineda.py
 #     interrupted run resumes instead of repeating the gene analysis. Delete the folder
 #     to force a fresh download.
 
+# 3f. No action needed for step 45 (positive control) and no new data, but note it is the
+#     one step that rebuilds the feature space from the raw counts instead of reading
+#     lgbm_prefilter_X.npy, because that cache has the established ALS genes already
+#     removed. It therefore holds the full 874 x 58,929 matrix in memory and wants about
+#     9 GB; cap it accordingly on a smaller machine. It needs step 01b and the
+#     contamination pool to have run.
+
 # 4. Run all manuscript-cited analyses (several days end-to-end on a single 24-core box;
 #    step 24e alone takes ~26 h or more)
 bash reproduce/run_all.sh
