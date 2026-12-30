@@ -372,6 +372,7 @@ if [[ -d "$PROJ_ROOT/resources/Pineda2024/supplemental" ]]; then
 else
     echo "[41d/41f/41g] SKIPPED — no resources/Pineda2024 (run reproduce/download_synapse_pineda.py; see README Provenance)"
 fi
+run_step "43_projectmine_burden"       projectmine_burden.py                 "~10s (rare-variant burden lookup for the panel in the published Project MinE exome statistics; downloads two supplementary tables on first run, then cached in projectmine_data/; leaf step, nothing reads its outputs)"
 run_step "35a_cross_disease_genes"     cross_disease_gene_direction.py       "~1m (per-gene Hedges' g in the HD/PD/AD/FTLD-TDP cohorts against ALS; needs 35 downloads and 42)"
 # =============================================================================
 # Final check. Not an analysis: it reports any output that is older than the

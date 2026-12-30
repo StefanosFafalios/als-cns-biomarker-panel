@@ -43,6 +43,12 @@ bash reproduce/quantify_srp064478.sh
 #     a vascular nuclei floor leaves motor cortex with no control donors.
 python reproduce/download_synapse_pineda.py
 
+# 3d. No action needed for step 43 (Project MinE rare-variant burden). It downloads two
+#     open-access supplementary tables of Hop et al. 2026 (10.1038/s41588-026-02535-9)
+#     into a projectmine_data/ folder beside the analysis scripts on first run and reuses
+#     them after that. No data use agreement and no individual-level genetic data are
+#     involved. Delete that folder to force a fresh download.
+
 # 4. Run all manuscript-cited analyses (several days end-to-end on a single 24-core box;
 #    step 24e alone takes ~26 h or more)
 bash reproduce/run_all.sh
