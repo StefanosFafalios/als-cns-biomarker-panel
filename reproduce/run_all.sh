@@ -368,7 +368,7 @@ run_step "41e_snrna_typing_purity"     snrna_typing_purity.py                "~5
 if [[ -d "$PROJ_ROOT/resources/Pineda2024/supplemental" ]]; then
     run_step "41d_pineda_cortex_lookup"    pineda_cortex_lookup.py               "~2m (Pineda 2024 Table S6; needs reproduce/download_synapse_pineda.py and a Synapse token)"
     run_step "41f_pineda_cortex_counts"    pineda_cortex_counts.py               "~30m first run (parses 147 Pineda libraries, then cached; count model on the authors' annotation; needs 41d)"
-    run_step "41g_pineda_composition"      pineda_composition.py                 "~2s (reads 41f's pseudobulk cache only; powered test of the step 41 vascular composition claim)"
+    run_step "41g_pineda_composition"      pineda_composition.py                 "~2s (reads 41f's pseudobulk cache only; powered test of the step 41 vascular composition claim, under a non-neuronal and a vascular-only denominator)"
 else
     echo "[41d/41f/41g] SKIPPED — no resources/Pineda2024 (run reproduce/download_synapse_pineda.py; see README Provenance)"
 fi

@@ -37,7 +37,10 @@ bash reproduce/quantify_srp064478.sh
 #     Personal Access Token in ~/.synapseConfig or $SYNAPSE_AUTH_TOKEN). Steps 41d/41f/41g
 #     skip without it. They supply the cortex-atlas paragraph, its per-cell table and the
 #     cell-type composition test that the vascular claim is bounded by. 41g reads 41f's
-#     cached pseudobulk, so it costs seconds once 41f has run.
+#     cached pseudobulk, so it costs seconds once 41f has run. It writes one row per
+#     denominator, non-neuronal and vascular-only, so filter pineda_composition.csv on the
+#     `denominator` column; the vascular-only rows are mostly flagged NOT TESTABLE, because
+#     a vascular nuclei floor leaves motor cortex with no control donors.
 python reproduce/download_synapse_pineda.py
 
 # 4. Run all manuscript-cited analyses (several days end-to-end on a single 24-core box;

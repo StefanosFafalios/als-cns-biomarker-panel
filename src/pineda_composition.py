@@ -23,6 +23,22 @@ remaining fraction when neurons are in the denominator, so a vascular fraction m
 against glia is the confound-free version of the question. It answers "is endothelium
 depleted relative to glia", not "what share of all nuclei is endothelium".
 
+The test is also run with the denominator restricted to vascular nuclei, because the
+published cortex/cord vascular comparison (Acta Neuropathol Commun 2026,
+10.1186/s40478-026-02449-x) normalises within vascular cells and reports cortical
+proportions as stable, where the non-neuronal denominator here finds pericytes enriched
+in sporadic ALS motor cortex. Running both says whether the denominator is the whole
+disagreement. That arm restricts the denominator to every vascular class in the cache,
+fibroblasts included, because the published atlas counts them as vascular and reports
+them as its largest cord change. It measures the balance among vascular classes, never
+whether the vasculature as a whole is depleted relative to the rest of the tissue, so a
+vasculature-wide shift is invisible to it by construction.
+
+The restricted arm is mostly not testable here, and the output says so per row rather
+than leaving a ratio to be read as a result: the nuclei floor applied to vascular nuclei
+alone leaves motor cortex with no control donors at all, so the comparison the published
+work made cannot be reproduced in this atlas at donor level.
+
 Outputs: pineda_composition.csv, pineda_composition_statistics.txt
 """
 
@@ -51,8 +67,8 @@ MIN_TOTAL = 100
 VASCULAR = ["Vasc.Endo", "Vasc.Mural.Pericyte"]
 
 
-def fractions(cache: pd.DataFrame) -> pd.DataFrame:
-    """Donor x region rows, one column per cell type: its share of that sample's non-neuronal nuclei.
+def fractions(cache: pd.DataFrame, within: list[str] | None = None) -> pd.DataFrame:
+    """Donor x region rows, one column per cell type: its share of that sample's nuclei.
 
     Missing cell types count as zero nuclei, not as missing data: the cache carries a row
     only where a library held that group, and a group absent from a sample is a group with
@@ -60,6 +76,14 @@ def fractions(cache: pd.DataFrame) -> pd.DataFrame:
 
     Args:
         cache: the step 41f pseudobulk, with Donor, Region, Group, DGE_Group and n.
+        within: restrict the denominator to these cell types. None uses every non-neuronal
+            group in the cache. The nuclei floor then applies to the restricted total, so
+            a sample passes only if it has `MIN_TOTAL` nuclei of the types being compared.
+            Every name must be in the cache: silently dropping one would shrink the
+            denominator and inflate the remaining fractions.
+
+    Raises:
+        KeyError: if `within` names a cell type the cache does not hold.
 
     Returns:
         A frame indexed by Donor and Region, with a Group column, one column per cell
@@ -67,6 +91,10 @@ def fractions(cache: pd.DataFrame) -> pd.DataFrame:
     """
     counts = cache.pivot_table(index=["Donor", "Region", "Group"], columns="DGE_Group",
                                values="n", aggfunc="sum", fill_value=0.0)
+    if within is not None:
+        if missing := [c for c in within if c not in counts.columns]:
+            raise KeyError(f"cache has no cell type {missing}; it holds {list(counts.columns)}")
+        counts = counts[list(within)]
     total = counts.sum(axis=1)
     frac = counts.div(total, axis=0)
     frac["n_total"] = total
@@ -92,10 +120,14 @@ def test(frac: pd.DataFrame, celltypes: list[str]) -> pd.DataFrame:
             block = []
             for ct in celltypes:
                 a, c = dis[ct].to_numpy(), ctl[ct].to_numpy()
+                # a restricted denominator can empty a group through the nuclei floor; an
+                # absent group is reported as nan, not computed as the mean of nothing
+                mean_a = a.mean() if len(a) else np.nan
+                mean_c = c.mean() if len(c) else np.nan
                 block.append(dict(region=region, group=group, celltype=ct,
                                   n_disease=len(a), n_control=len(c),
-                                  disease=a.mean(), control=c.mean(),
-                                  ratio=a.mean() / c.mean() if c.mean() > 0 else np.nan,
+                                  disease=mean_a, control=mean_c,
+                                  ratio=mean_a / mean_c if mean_c > 0 else np.nan,
                                   p=_mwu(a, c)))
             ok = [r for r in block if np.isfinite(r["p"])]
             if ok:
@@ -113,7 +145,14 @@ def main() -> None:
     frac = fractions(cache)
     celltypes = [c for c in frac.columns if c.startswith(("Glia.", "Vasc."))]
     res = test(frac, celltypes)
-    res.to_csv(SCRIPT_DIR / "pineda_composition.csv", index=False)
+    res.insert(0, "denominator", "non-neuronal")
+
+    vascular_all = [c for c in frac.columns if c.startswith("Vasc.")]
+    vfrac = fractions(cache, within=vascular_all)
+    vres = test(vfrac, vascular_all)
+    vres.insert(0, "denominator", "vascular-only")
+    pd.concat([res, vres], ignore_index=True).to_csv(
+        SCRIPT_DIR / "pineda_composition.csv", index=False)
 
     donors = frac.groupby("Group").Donor.nunique()
     lines = [
@@ -154,6 +193,51 @@ def main() -> None:
             else:
                 verdict = "no depletion at q < 0.05 in any group"
             lines.append(f"  {ct:<22}{region:<6}{verdict}")
+
+    testable = int(np.isfinite(vres.p).sum())
+    lines += [
+        "",
+        f"SAME TEST, DENOMINATOR RESTRICTED TO VASCULAR NUCLEI ({', '.join(vascular_all)})",
+        "Why: the published cortex/cord comparison normalises within vascular cells and reports",
+        "cortical proportions as stable. This arm asks whether that denominator is the whole",
+        "disagreement. It measures the balance among vascular classes only: a shift of the whole",
+        "vasculature against glia is invisible to it by construction.",
+        f"Samples with >= {MIN_TOTAL} vascular nuclei: {len(vfrac)} of {len(frac)}, "
+        f"{vfrac.Donor.nunique()} donors, {int(vfrac.n_total.sum())} nuclei. Those are the",
+        "high-vascular-yield samples, a selected subset, not a random one.",
+        f"Rows with a computable test: {testable} of {len(vres)}. A row marked NOT TESTABLE has too",
+        "few donors in one arm for the MWU; its disease and control means are printed for",
+        "description only and must not be read as a result.",
+        f"{'region':<8}{'group':<8}{'cell type':<22}{'nD':>4}{'nC':>4}{'disease':>9}{'control':>9}"
+        f"{'ratio':>7}{'p':>9}{'q':>9}",
+    ]
+    for r in vres.itertuples():
+        q = f"{r.q:>9.3g}" if np.isfinite(getattr(r, "q", np.nan)) else f"{'na':>9}"
+        flag = "" if np.isfinite(r.p) else "   NOT TESTABLE"
+        lines.append(f"{r.region:<8}{r.group:<8}{r.celltype:<22}{r.n_disease:>4}{r.n_control:>4}"
+                     f"{r.disease:>9.4f}{r.control:>9.4f}{r.ratio:>7.2f}{r.p:>9.3g}" + q + flag)
+
+    lines += ["", "DENOMINATOR COMPARISON (only where both arms have a computable test)"]
+    both = {(d, r.region, r.group, r.celltype): r
+            for d, t in (("non-neuronal", res), ("vascular-only", vres))
+            for r in t.itertuples()}
+    compared = 0
+    for ct in vascular_all:
+        for region in sorted(frac.Region.unique()):
+            for group in _DISEASE:
+                a = both.get(("non-neuronal", region, group, ct))
+                b = both.get(("vascular-only", region, group, ct))
+                if a is None or b is None or not (np.isfinite(a.p) and np.isfinite(b.p)):
+                    continue
+                compared += 1
+                lines.append(
+                    f"  {ct:<22}{region:<6}{group:<8}"
+                    f"non-neuronal {a.ratio:>5.2f} (q {a.q:.3g})   "
+                    f"vascular-only {b.ratio:>5.2f} (q {b.q:.3g})")
+    if not compared:
+        lines.append("  none: no cell type x region x group has a computable test under both")
+        lines.append("  denominators, so these data cannot say whether the denominator explains the")
+        lines.append("  disagreement with the published cortex result.")
 
     (SCRIPT_DIR / "pineda_composition_statistics.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
