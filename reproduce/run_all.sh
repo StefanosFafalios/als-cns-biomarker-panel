@@ -373,6 +373,7 @@ else
     echo "[41d/41f/41g] SKIPPED — no resources/Pineda2024 (run reproduce/download_synapse_pineda.py; see README Provenance)"
 fi
 run_step "43_projectmine_burden"       projectmine_burden.py                 "~10s (rare-variant burden lookup for the panel in the published Project MinE exome statistics; downloads two supplementary tables on first run, then cached in projectmine_data/; leaf step, nothing reads its outputs)"
+run_step "44_magma_gene_association" magma_gene_association.py              "~45m first run, ~35m after (MAGMA gene-based and competitive gene-set test of the panels on the van Rheenen 2021 European GWAS; downloads the MAGMA binary, the 1000G EUR reference and the summary statistics on first run, about 700 MB, then cached in magma_data/ at 4.9 GB; each MAGMA call is skipped when its output exists, so an interrupted run resumes; leaf step, nothing reads its outputs)"
 run_step "35a_cross_disease_genes"     cross_disease_gene_direction.py       "~1m (per-gene Hedges' g in the HD/PD/AD/FTLD-TDP cohorts against ALS; needs 35 downloads and 42)"
 # =============================================================================
 # Final check. Not an analysis: it reports any output that is older than the

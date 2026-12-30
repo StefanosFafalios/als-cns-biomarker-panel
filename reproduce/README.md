@@ -49,6 +49,18 @@ python reproduce/download_synapse_pineda.py
 #     them after that. No data use agreement and no individual-level genetic data are
 #     involved. Delete that folder to force a fresh download.
 
+# 3e. No action needed for step 44 (MAGMA common-variant association) either, but it is
+#     the one step with a large first run. It downloads the MAGMA v1.10 binary, MAGMA's
+#     build 37 gene locations, the 1000 Genomes phase 3 European reference and the
+#     European-ancestry ALS summary statistics (GWAS Catalog GCST90027164) into a
+#     magma_data/ folder beside the analysis scripts: about 700 MB downloaded and 4.9 GB
+#     once unpacked, so leave that much free. All four are open access and no data use
+#     agreement or individual-level genotype is involved. The MAGMA binary may not be
+#     redistributed under its licence, which is why the step fetches it rather than
+#     shipping it. Each MAGMA call is skipped when its output is already present, so an
+#     interrupted run resumes instead of repeating the gene analysis. Delete the folder
+#     to force a fresh download.
+
 # 4. Run all manuscript-cited analyses (several days end-to-end on a single 24-core box;
 #    step 24e alone takes ~26 h or more)
 bash reproduce/run_all.sh
