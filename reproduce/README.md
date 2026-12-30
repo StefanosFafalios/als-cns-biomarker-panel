@@ -34,11 +34,14 @@ bash reproduce/quantify_srp064478.sh
 #     them, but step 41a and the drug steps that read it (07, 07c, 27k) need them.
 
 # 3c. Optional: the Pineda 2024 cortex atlas (Synapse syn51105515; free account and a
-#     Personal Access Token in ~/.synapseConfig or $SYNAPSE_AUTH_TOKEN). Steps 41d/41f
-#     skip without it; only the cortex-atlas paragraph and its supplementary table depend on them.
+#     Personal Access Token in ~/.synapseConfig or $SYNAPSE_AUTH_TOKEN). Steps 41d/41f/41g
+#     skip without it. They supply the cortex-atlas paragraph, its per-cell table and the
+#     cell-type composition test that the vascular claim is bounded by. 41g reads 41f's
+#     cached pseudobulk, so it costs seconds once 41f has run.
 python reproduce/download_synapse_pineda.py
 
-# 4. Run all manuscript-cited analyses (≈ 30 h end-to-end, single 24-core box)
+# 4. Run all manuscript-cited analyses (several days end-to-end on a single 24-core box;
+#    step 24e alone takes ~26 h or more)
 bash reproduce/run_all.sh
 
 # 5. Compare the regenerated *_statistics.txt files with the paper. FIGURE_MANIFEST.md
@@ -86,19 +89,14 @@ this repository — targeted reruns use `only` rather than a second script:
 |---|---|---|
 | Full (default) | `bash run_all.sh` | Runs everything end-to-end. |
 | Fast | `bash run_all.sh fast` | Skips Step 2 — needs `src/lgbm_prefilter_X.npy` and `src/lgbm_prefilter_names.txt` (~160 MB, not tracked). All downstream steps still rerun. |
-| Resume | `bash run_all.sh from 24` | Skips every step whose numeric prefix is below `24` (base-10 numeric compare; the argument may be a bare number like `24` or a full step ID like `02c`). **Read the warning below before using this.** |
+| Resume | `bash run_all.sh from 24` | Skips every step above step `24` in the file, then runs the rest. The argument is a step ID such as `24` or `02c`; an unknown ID stops with an error. |
 | Subset | `bash run_all.sh only 24a 25 07` | Runs **only** the listed step IDs, still in file order. Use after a bug fix invalidates part of the pipeline. This exists so a targeted rerun never needs a second script with its own copy of the dependency graph — `run_all.sh` is the only runnable pipeline definition in the repo. |
 
-### Two gotchas that have both cost a wasted run
+### Two gotchas when rerunning part of the pipeline
 
-**`from` compares numbers; the file does not run in numeric order.** Section E
-(steps 24--26a) sits *above* section F (06, 08, 13) in `run_all.sh`, so
-"resume from where it stopped" and "resume from this number" are different
-requests. If the run died at step 06, `from 06` re-runs 21--26a — which had
-already finished — and skips nothing useful. **To resume after an
-interruption, list the remaining step IDs with `only`**, which respects file
-order; `from` is only safe when the numeric prefix and the file position happen
-to agree.
+**The file does not run in numeric order.** Steps 24--24e, for example, sit above 03b, 04 and 06.
+`from` follows file order: it starts at the step you name and runs everything below it. To resume
+after an interruption, name the step that was interrupted.
 
 **`only` matches the step ID prefix before the first underscore.** `only 24a`
 is correct; `only 24a_greedy_signif_stop` matches nothing, and because no step
@@ -109,10 +107,10 @@ A silent no-op looks exactly like a successful run — check the log count.
 
 `greedy_significance_stop.py` separates expensive scoring from cheap reporting. If
 `greedy_significance_stop.csv` already contains every panel size it reuses those scores and
-regenerates the report in seconds; scoring from scratch takes ~8 h. Because the cache keys on
-nothing, it will happily be reused after a change that should have invalidated it —
-**set `GREEDY_STOP_REFIT=1` to force a full refit** whenever the model, the cohorts, or the
-core panel change:
+regenerates the report in seconds; scoring from scratch takes about 20 minutes. The cache is
+reused only if it matches the current step 24 trimming path (same genes and scores at every
+size). To be safe, **set `GREEDY_STOP_REFIT=1` to force a full refit** whenever the model, the
+cohorts, or the core panel change:
 
 ```bash
 GREEDY_STOP_REFIT=1 python greedy_significance_stop.py

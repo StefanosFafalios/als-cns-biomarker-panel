@@ -12,7 +12,8 @@ the null where no training donor can reach the test set:
 * GSE76220, GSE122649, SRP064478 (separate cohorts).
 
 Per cohort, the real panel is its genes available in that cohort, and each random
-panel has the same size, drawn from (a) the 47,822 clean candidate genes or (b) the
+panel has the same size, drawn from (a) the clean candidate genes in
+lgbm_prefilter_names.txt or (b) the
 3,704-gene SFM pool, restricted to genes available in that cohort. Every panel, real or
 random, is scored with the manuscript's zero-shot model: the top-500 LightGBM parameters
 with ``colsample_bytree`` set by ``utils.PanelLGBMClassifier`` (as in ``panel_critical_eval.py`` and

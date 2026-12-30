@@ -204,6 +204,7 @@ run_step "07a_gtex_specificity"       gtex_tissue_specificity.py            "~10
 run_step "11_cell_type_deconv"        cell_type_deconvolution.py            "~10m"
 run_step "11a_deconv_robustness"      deconv_robustness.py                  "14s (bootstrap CI on cell-type assignment; needs 11 + 03)"
 run_step "12_progression_proxies"     als_progression_proxies.py            "~5m"
+run_step "12c_regional_vulnerability" regional_vulnerability.py            "~3m (genome-wide ALS x regional-vulnerability interaction; needs 11 for the composition fit and 24e for the core list)"
 
 # =============================================================================
 # I. DISEASE SPECIFICITY AND SUBTYPE ANALYSIS (§3.10, §3.7, S6)
@@ -335,6 +336,7 @@ run_step "37_explainability_figs"     explainability_figures.py             "<1m
 if [[ -f "$PROJ_ROOT/resources/NYGC_zenodo_20025792/NYGC_Flagship_ST_1_3_Metadata.xlsx" ]]; then
     run_step "38_nygc_clinical"       nygc_clinical_association.py          "<1m (needs the Zenodo ST1 table)"
     run_step "38a_core_covariates"    core_gene_covariates.py               "<1m (LODO core genes vs sex/age/cause of death/site; needs 24e)"
+    run_step "38b_clinical_progression" clinical_progression_genes.py       "~2m (genome-wide duration / onset / C9 at donor level; needs the Zenodo ST1 table and 11)"
 else
     echo "[38_nygc_clinical] SKIPPED — Zenodo 20025792 ST1 table not in resources/NYGC_zenodo_20025792/"
 fi
@@ -359,14 +361,16 @@ run_step "07_drug_targets"            drug_targets.py                       "21s
 run_step "07b_gstm1_null_check"       gstm1_null_check.py                   "~2m (GSTM1 deletion vs disease effect, donor level)"
 run_step "07c_drug_direction_fig"      drug_direction_figure.py              "<1m (needs 07, 41, 41a and 42)"
 run_step "07d_cmap_direction_screen"   cmap_direction_screen.py              "<1m (LINCS L1000 via Enrichr; needs 07c; network on first run)"
+run_step "07e_cmap_signature_reversal" cmap_signature_reversal.py           "~4m (whole-signature LINCS reversal screen; needs 42 and 24e; network on first run)"
 run_step "41e_snrna_typing_purity"     snrna_typing_purity.py                "~5m (marker vs reference endothelial typing; tests the 41 endothelial decrease for dilution)"
 # The Pineda 2024 cortex atlas sits behind a free Synapse login, so these two leaf steps
-# (nothing downstream reads them) are gated on the data, like 31/32.
+# (nothing downstream reads them) are gated on the data, like 31/32. 41g reads 41f's cache.
 if [[ -d "$PROJ_ROOT/resources/Pineda2024/supplemental" ]]; then
     run_step "41d_pineda_cortex_lookup"    pineda_cortex_lookup.py               "~2m (Pineda 2024 Table S6; needs reproduce/download_synapse_pineda.py and a Synapse token)"
     run_step "41f_pineda_cortex_counts"    pineda_cortex_counts.py               "~30m first run (parses 147 Pineda libraries, then cached; count model on the authors' annotation; needs 41d)"
+    run_step "41g_pineda_composition"      pineda_composition.py                 "~2s (reads 41f's pseudobulk cache only; powered test of the step 41 vascular composition claim)"
 else
-    echo "[41d/41f] SKIPPED — no resources/Pineda2024 (run reproduce/download_synapse_pineda.py; see README Provenance)"
+    echo "[41d/41f/41g] SKIPPED — no resources/Pineda2024 (run reproduce/download_synapse_pineda.py; see README Provenance)"
 fi
 run_step "35a_cross_disease_genes"     cross_disease_gene_direction.py       "~1m (per-gene Hedges' g in the HD/PD/AD/FTLD-TDP cohorts against ALS; needs 35 downloads and 42)"
 # =============================================================================
