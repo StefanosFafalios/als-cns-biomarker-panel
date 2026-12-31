@@ -68,6 +68,13 @@ python reproduce/download_synapse_pineda.py
 #     9 GB; cap it accordingly on a smaller machine. It needs step 01b and the
 #     contamination pool to have run.
 
+# 3g. No action needed for step 46 (protein-level check): it downloads a 10 MB
+#     supplementary spreadsheet from the publisher into proteomics_data/ beside the
+#     analysis scripts and skips the download when the file is already there. It needs
+#     nothing else from the pipeline, because it reads only the panel files and the
+#     published proteome, so it can be run on its own at any point. Delete the folder to
+#     force a fresh download.
+
 # 4. Run all manuscript-cited analyses (several days end-to-end on a single 24-core box;
 #    step 24e alone takes ~26 h or more)
 bash reproduce/run_all.sh
