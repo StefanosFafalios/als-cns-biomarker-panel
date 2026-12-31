@@ -75,6 +75,11 @@ python reproduce/download_synapse_pineda.py
 #     published proteome, so it can be run on its own at any point. Delete the folder to
 #     force a fresh download.
 
+# 3h. No action needed for step 47 (biofluid lookup): it downloads two supplementary
+#     spreadsheets into fluid_proteomics_data/ beside the analysis scripts and skips the
+#     download when they are present. Like step 46 it needs nothing else from the
+#     pipeline and can be run on its own. Delete the folder to force a fresh download.
+
 # 4. Run all manuscript-cited analyses (several days end-to-end on a single 24-core box;
 #    step 24e alone takes ~26 h or more)
 bash reproduce/run_all.sh
