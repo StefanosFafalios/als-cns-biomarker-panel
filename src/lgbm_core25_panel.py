@@ -344,24 +344,40 @@ def _plot_beeswarm(
     assert np.allclose(np.abs(shap_top).mean(axis=0), ref), "SHAP columns do not match the ranking"
     labels = [_sym(sym_map, f) for f in feature_names]
 
-    row_h = max(0.42 * PANEL_SIZE + 3, 10)
-    fig, _ = plt.subplots(figsize=(10, row_h))
-    shap.summary_plot(
-        shap_top,
-        X,
-        feature_names=labels,
-        max_display=PANEL_SIZE,
-        show=False,
-        plot_type="dot",
-        color_bar_label="Gene expression\n(red = high, blue = low)",
-    )
-    ax = plt.gca()
-    ax.set_xlabel(
-        "SHAP value  (positive → ALS Spectrum MND; negative → Control)\n"
-        "Dot colour = gene expression level in that sample"
-    )
-    plt.tight_layout()
-    plt.savefig(SCRIPT_DIR / f"{PREFIX}shap_beeswarm.png", dpi=150, bbox_inches="tight")
+    # Geometry: this figure is placed on a portrait page and scaled to fit its height,
+    # so a tall, narrow image is shrunk until the labels stop being readable. At 0.42 in
+    # per row it came out at 1:2.7, about 34 cm tall inside a 25 cm text block, and the
+    # lowest-ranked genes were clipped off the page entirely. Keep the aspect near the
+    # page's own (~1:1.4), and enlarge the fonts, because the whole figure is reduced by
+    # roughly half once placed.
+    row_h = max(0.26 * PANEL_SIZE + 3.0, 10)
+    with plt.rc_context({
+        "font.size": 17,
+        "axes.labelsize": 17,
+        "xtick.labelsize": 15,
+        "ytick.labelsize": 15,
+    }):
+        fig, _ = plt.subplots(figsize=(13, row_h))
+        shap.summary_plot(
+            shap_top,
+            X,
+            feature_names=labels,
+            max_display=PANEL_SIZE,
+            show=False,
+            plot_type="dot",
+            color_bar_label="Gene expression\n(red = high, blue = low)",
+        )
+        ax = plt.gca()
+        ax.set_xlabel(
+            "SHAP value  (positive → ALS Spectrum MND; negative → Control)\n"
+            "Dot colour = gene expression level in that sample"
+        )
+        # shap.summary_plot sizes the figure itself from the number of features and
+        # ignores the figsize above, so the aspect has to be set after it returns.
+        plt.gcf().set_size_inches(13, row_h)
+        plt.tight_layout()
+        plt.savefig(SCRIPT_DIR / f"{PREFIX}shap_beeswarm.png", dpi=150,
+                    bbox_inches="tight")
     plt.close("all")
     print(f"  Saved → {PREFIX}shap_beeswarm.png")
 
